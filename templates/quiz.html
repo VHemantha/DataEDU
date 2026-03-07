@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} Quiz — DataEDU{% endblock %}
+
+{% block content %}
+
+<div class="quiz-page">
+
+  <!-- Quiz Header -->
+  <section class="quiz-header" style="--cat-color: {{ category.color }}">
+    <div class="breadcrumb">
+      <a href="/">Home</a>
+      <span>›</span>
+      <a href="{{ url_for('category', cat_id=category.id) }}">{{ category.title }}</a>
+      <span>›</span>
+      <span>Quiz</span>
+    </div>
+    <div class="quiz-icon">{{ category.icon }}</div>
+    <h1>{{ quiz.title }} Quiz</h1>
+    <p>{{ quiz.questions|length }} questions • Instant feedback • Personalized suggestions</p>
+    <div class="quiz-progress-bar">
+      <div class="qpb-fill" id="quiz-progress-fill" style="background:{{ category.color }}; width:0%"></div>
+    </div>
+    <span class="quiz-progress-label" id="quiz-progress-label">Question 0 of {{ quiz.questions|length }}</span>
+  </section>
+
+  <!-- Quiz Container -->
+  <div class="quiz-container" id="quiz-container">
+
+    <!-- Question Panel (one at a time) -->
+    <div id="question-panel">
+      {% for q in quiz.questions %}
+      {% set q_idx = loop.index0 %}
+      <div class="question-card" id="q-card-{{ q_idx }}" {% if q_idx != 0 %}style="display:none"{% endif %}>
+        <div class="qc-num">Question {{ loop.index }} of {{ quiz.questions|length }}</div>
+        <h2 class="question-text">{{ q.q }}</h2>
+        <div class="options-grid">
+          {% for opt in q.options %}
+          <button class="option-btn"
+                  data-q="{{ q_idx }}"
+                  data-opt="{{ loop.index0 }}"
+                  onclick="selectOption({{ q_idx }}, {{ loop.index0 }}, this)"
+                  style="--cat-color: {{ category.color }}">
+            <span class="opt-letter">{{ 'ABCD'[loop.index0] }}</span>
+            <span class="opt-text">{{ opt }}</span>
+          </button>
+          {% endfor %}
+        </div>
+        <div class="question-explanation" id="explain-{{ q_idx }}" style="display:none">
+          <div class="explain-icon" id="explain-icon-{{ q_idx }}"></div>
+          <p id="explain-text-{{ q_idx }}">{{ q.explanation }}</p>
+        </div>
+        <div class="q-nav">
+          <button class="q-nav-btn" id="next-btn-{{ q_idx }}" style="display:none; --cat-color: {{ category.color }}"
+                  onclick="nextQuestion({{ q_idx }}, {{ quiz.questions|length }})">
+            {% if loop.last %}Finish Quiz{% else %}Next Question →{% endif %}
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Results Panel -->
+    <div id="results-panel" style="display:none">
+      <div class="results-card">
+        <div class="result-emoji" id="result-emoji">🎯</div>
+        <div class="result-score">
+          <span class="rs-num" id="result-score">0</span>
+          <span class="rs-total"> / {{ quiz.questions|length }}</span>
+        </div>
+        <div class="result-pct" id="result-pct"></div>
+        <h2 class="result-msg" id="result-msg"></h2>
+
+        <!-- Score ring animation -->
+        <div class="score-ring-wrap">
+          <svg class="score-ring" viewBox="0 0 120 120">
+            <circle class="ring-bg" cx="60" cy="60" r="50"></circle>
+            <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="50"
+                    stroke="{{ category.color }}"
+                    stroke-dasharray="0 314"></circle>
+          </svg>
+          <div class="ring-center" id="ring-center-pct"></div>
+        </div>
+
+        <!-- Answer Review -->
+        <div class="answers-review" id="answers-review"></div>
+
+        <!-- Suggestions -->
+        <div class="suggestions-section" id="suggestions-section" style="display:none">
+          <h3 class="sug-title">📚 Recommended Review</h3>
+          <div class="suggestions-list" id="suggestions-list"></div>
+        </div>
+
+        <!-- Actions -->
+        <div class="result-actions">
+          <button class="btn btn-ghost" onclick="retakeQuiz()">Retake Quiz</button>
+          <a href="{{ url_for('category', cat_id=category.id) }}" class="btn btn-primary" style="--btn-color: {{ category.color }}">
+            Back to Lessons
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CATEGORY_ID = '{{ category.id }}';
+const TOTAL_QUESTIONS = {{ quiz.questions|length }};
+const CORRECT_ANSWERS = {{ quiz.questions|map(attribute='correct')|list|tojson }};
+
+let userAnswers = new Array(TOTAL_QUESTIONS).fill(null);
+let answered = new Array(TOTAL_QUESTIONS).fill(false);
+let currentQuestion = 0;
+
+function updateProgressBar(questionIndex) {
+  const pct = Math.round(((questionIndex) / TOTAL_QUESTIONS) * 100);
+  document.getElementById('quiz-progress-fill').style.width = pct + '%';
+  document.getElementById('quiz-progress-label').textContent =
+    `Question ${questionIndex} of ${TOTAL_QUESTIONS}`;
+}
+
+function selectOption(qIdx, optIdx, btnEl) {
+  if (answered[qIdx]) return;
+  answered[qIdx] = true;
+  userAnswers[qIdx] = optIdx;
+
+  const card = document.getElementById(`q-card-${qIdx}`);
+  const buttons = card.querySelectorAll('.option-btn');
+  const correct = CORRECT_ANSWERS[qIdx];
+
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === correct) {
+      btn.classList.add('correct');
+    } else if (i === optIdx && optIdx !== correct) {
+      btn.classList.add('incorrect');
+    }
+  });
+
+  // Show explanation
+  const explain = document.getElementById(`explain-${qIdx}`);
+  const icon = document.getElementById(`explain-icon-${qIdx}`);
+  explain.style.display = 'flex';
+  if (optIdx === correct) {
+    explain.classList.add('correct-explain');
+    icon.textContent = '✓';
+  } else {
+    explain.classList.add('incorrect-explain');
+    icon.textContent = '✗';
+  }
+
+  // Show next button
+  document.getElementById(`next-btn-${qIdx}`).style.display = 'inline-flex';
+
+  // Update progress
+  updateProgressBar(qIdx + 1);
+}
+
+function nextQuestion(currentIdx, total) {
+  const nextIdx = currentIdx + 1;
+  if (nextIdx >= total) {
+    submitQuiz();
+    return;
+  }
+  document.getElementById(`q-card-${currentIdx}`).style.display = 'none';
+  document.getElementById(`q-card-${nextIdx}`).style.display = 'block';
+  currentQuestion = nextIdx;
+  updateProgressBar(nextIdx);
+}
+
+function submitQuiz() {
+  fetch('/api/quiz/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ category: CATEGORY_ID, answers: userAnswers })
+  })
+  .then(r => r.json())
+  .then(data => showResults(data));
+}
+
+function showResults(data) {
+  document.getElementById('question-panel').style.display = 'none';
+  document.getElementById('results-panel').style.display = 'block';
+
+  document.getElementById('result-emoji').textContent = data.emoji;
+  document.getElementById('result-score').textContent = data.score;
+  document.getElementById('result-pct').textContent = data.percentage + '%';
+  document.getElementById('result-msg').textContent = data.message;
+  document.getElementById('ring-center-pct').textContent = data.percentage + '%';
+
+  // Animate score ring
+  setTimeout(() => {
+    const circumference = 2 * Math.PI * 50; // ≈ 314
+    const filled = (data.percentage / 100) * circumference;
+    document.getElementById('ring-fill').setAttribute('stroke-dasharray', `${filled} ${circumference}`);
+  }, 100);
+
+  // Update progress bar to 100%
+  document.getElementById('quiz-progress-fill').style.width = '100%';
+  document.getElementById('quiz-progress-label').textContent = `Quiz Complete! ${data.score}/${data.total}`;
+
+  // Answer review
+  const review = document.getElementById('answers-review');
+  const reviewHTML = data.results.map((r, i) => `
+    <div class="review-item ${r.correct ? 'review-correct' : 'review-incorrect'}">
+      <span class="review-num">Q${i+1}</span>
+      <span class="review-icon">${r.correct ? '✓' : '✗'}</span>
+    </div>
+  `).join('');
+  review.innerHTML = `<div class="review-grid">${reviewHTML}</div>`;
+
+  // Suggestions
+  if (data.suggestions && data.suggestions.length > 0) {
+    const sugSec = document.getElementById('suggestions-section');
+    const sugList = document.getElementById('suggestions-list');
+    sugSec.style.display = 'block';
+    sugList.innerHTML = data.suggestions.map(s => `
+      <div class="suggestion-card">
+        <div class="sug-topic">📖 ${s.topic}</div>
+        <div class="sug-explanation">${s.explanation}</div>
+        <a href="/lesson/${CATEGORY_ID}/${s.lesson}" class="sug-link">Review Lesson →</a>
+      </div>
+    `).join('');
+  }
+
+  // Save best score to localStorage
+  const scoreKey = `quiz-score-${CATEGORY_ID}`;
+  const prev = parseInt(localStorage.getItem(scoreKey) || '0');
+  if (data.percentage > prev) {
+    localStorage.setItem(scoreKey, data.percentage);
+  }
+}
+
+function retakeQuiz() {
+  userAnswers = new Array(TOTAL_QUESTIONS).fill(null);
+  answered = new Array(TOTAL_QUESTIONS).fill(false);
+  currentQuestion = 0;
+
+  document.getElementById('results-panel').style.display = 'none';
+  document.getElementById('question-panel').style.display = 'block';
+
+  for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+    const card = document.getElementById(`q-card-${i}`);
+    card.style.display = i === 0 ? 'block' : 'none';
+    card.querySelectorAll('.option-btn').forEach(btn => {
+      btn.disabled = false;
+      btn.classList.remove('correct', 'incorrect');
+    });
+    const explain = document.getElementById(`explain-${i}`);
+    explain.style.display = 'none';
+    explain.classList.remove('correct-explain', 'incorrect-explain');
+    document.getElementById(`next-btn-${i}`).style.display = 'none';
+  }
+
+  updateProgressBar(0);
+}
+
+// Initialize
+updateProgressBar(0);
+</script>
+{% endblock %}

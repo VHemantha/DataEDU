@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ category.title }} — DataEDU{% endblock %}
+
+{% block content %}
+
+<!-- Category Header -->
+<section class="cat-hero" style="--cat-color: {{ category.color }}">
+  <div class="cat-hero-inner">
+    <div class="breadcrumb">
+      <a href="/">Home</a>
+      <span>›</span>
+      <span>{{ category.title }}</span>
+    </div>
+    <div class="cat-icon-big">{{ category.icon }}</div>
+    <h1 class="cat-title">{{ category.title }}</h1>
+    <p class="cat-subtitle">{{ category.subtitle }}</p>
+    <p class="cat-desc">{{ category.description }}</p>
+
+    <div class="cat-meta">
+      <span class="cat-badge">{{ category.lessons|length }} Lessons</span>
+      <span class="cat-badge">Interactive Demos</span>
+      <span class="cat-badge">Knowledge Quiz</span>
+    </div>
+
+    <!-- Category progress bar -->
+    <div class="cat-progress-wrap">
+      <div class="cat-progress-bar">
+        <div class="cat-progress-fill" id="cat-prog-fill" style="background:{{ category.color }}; width:0%"></div>
+      </div>
+      <span class="cat-prog-label" id="cat-prog-label">0 / {{ category.lessons|length }} completed</span>
+    </div>
+  </div>
+</section>
+
+<!-- Lessons Grid -->
+<section class="lessons-section">
+  <div class="lessons-header">
+    <h2>Lessons</h2>
+    <a href="{{ url_for('quiz', cat_id=category.id) }}" class="btn btn-outline" style="--btn-color: {{ category.color }}">
+      Take Quiz →
+    </a>
+  </div>
+
+  <div class="lessons-list">
+    {% for lesson in category.lessons %}
+    <a href="{{ url_for('lesson', cat_id=category.id, lesson_id=lesson.id) }}"
+       class="lesson-card"
+       data-lesson="{{ category.id }}/{{ lesson.id }}"
+       style="--cat-color: {{ category.color }}">
+
+      <div class="lc-num">{{ loop.index }}</div>
+
+      <div class="lc-body">
+        <div class="lc-top">
+          <h3 class="lc-title">{{ lesson.title }}</h3>
+          <div class="lc-meta">
+            <span class="lc-tag lc-diff diff-{{ lesson.difficulty|lower }}">{{ lesson.difficulty }}</span>
+            <span class="lc-tag">⏱ {{ lesson.duration }}</span>
+          </div>
+        </div>
+        <p class="lc-overview">{{ lesson.overview }}</p>
+        <div class="lc-concepts">
+          {% for kc in lesson.key_concepts[:3] %}
+          <span class="concept-chip">{{ kc }}</span>
+          {% endfor %}
+          {% if lesson.key_concepts|length > 3 %}
+          <span class="concept-chip chip-more">+{{ lesson.key_concepts|length - 3 }} more</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="lc-right">
+        <div class="lc-status" id="status-{{ category.id }}-{{ lesson.id }}">
+          <span class="status-icon">○</span>
+        </div>
+        <span class="lc-demo-badge">{{ lesson.demo_type }}</span>
+        <span class="lc-arrow">→</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Quiz CTA -->
+<section class="quiz-cta" style="--cat-color: {{ category.color }}">
+  <div class="quiz-cta-inner">
+    <div class="qcta-icon">🧠</div>
+    <div class="qcta-content">
+      <h3>Test Your Knowledge</h3>
+      <p>{{ category.lessons|length * 6 // 6 }} carefully crafted questions with instant feedback and personalized improvement suggestions.</p>
+    </div>
+    <a href="{{ url_for('quiz', cat_id=category.id) }}" class="btn btn-primary">Start Quiz →</a>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const catId = '{{ category.id }}';
+  const totalLessons = {{ category.lessons|length }};
+  const lessonIds = {{ category.lessons|map(attribute='id')|list|tojson }};
+
+  // Load completed lessons from localStorage
+  let completed = 0;
+  lessonIds.forEach(lid => {
+    const key = `lesson-done-${catId}/${lid}`;
+    const card = document.querySelector(`[data-lesson="${catId}/${lid}"]`);
+    const statusEl = document.getElementById(`status-${catId}-${lid}`);
+    if (localStorage.getItem(key)) {
+      completed++;
+      if (card) card.classList.add('lesson-done');
+      if (statusEl) statusEl.innerHTML = '<span class="status-icon done">✓</span>';
+    }
+  });
+
+  const pct = Math.round((completed / totalLessons) * 100);
+  const fill = document.getElementById('cat-prog-fill');
+  const label = document.getElementById('cat-prog-label');
+  if (fill) fill.style.width = pct + '%';
+  if (label) label.textContent = `${completed} / ${totalLessons} completed`;
+});
+</script>
+{% endblock %}

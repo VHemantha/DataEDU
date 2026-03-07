@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}DataEDU — Master AI & Machine Learning{% endblock %}
+
+{% block content %}
+
+<!-- Hero Section -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      Interactive Learning Platform
+    </div>
+    <h1 class="hero-title">
+      Master <span class="gradient-text">AI & Machine Learning</span><br/>
+      with Interactive Visuals
+    </h1>
+    <p class="hero-sub">
+      From probability to transformers — learn every concept through hands-on demos,
+      interactive visualizations, and instant knowledge checks. No fluff, just deep understanding.
+    </p>
+    <div class="hero-actions">
+      <a href="#subjects" class="btn btn-primary">
+        <span>Start Learning</span>
+        <span class="btn-arrow">→</span>
+      </a>
+      <a href="#progress" class="btn btn-ghost">View My Progress</a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-pill">
+        <span class="stat-num">{{ stats.total_lessons }}</span>
+        <span class="stat-label">Lessons</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-num">{{ stats.total_categories }}</span>
+        <span class="stat-label">Subjects</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-num">10+</span>
+        <span class="stat-label">Live Demos</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-num">{{ stats.total_quizzes * 6 }}</span>
+        <span class="stat-label">Quiz Questions</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <canvas id="hero-network-canvas" width="420" height="380"></canvas>
+  </div>
+</section>
+
+<!-- Learning Path Banner -->
+<section class="learning-path-banner">
+  <div class="lpb-inner">
+    <div class="lpb-icon">🗺️</div>
+    <div class="lpb-content">
+      <strong>Recommended Learning Path</strong>
+      <div class="lpb-steps">
+        <span class="lpb-step">Math & Stats</span>
+        <span class="lpb-arrow">→</span>
+        <span class="lpb-step">ML Fundamentals</span>
+        <span class="lpb-arrow">→</span>
+        <span class="lpb-step">Model Evaluation</span>
+        <span class="lpb-arrow">→</span>
+        <span class="lpb-step">Neural Networks</span>
+        <span class="lpb-arrow">→</span>
+        <span class="lpb-step">Deep Learning</span>
+        <span class="lpb-arrow">→</span>
+        <span class="lpb-step">Python Tools</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Progress Overview -->
+<section class="progress-section" id="progress">
+  <div class="section-header">
+    <h2 class="section-title">Your Learning Journey</h2>
+    <p class="section-sub">Track your progress across all subjects</p>
+  </div>
+
+  <div class="progress-grid">
+    {% for cat in curriculum %}
+    <div class="progress-card" data-cat="{{ cat.id }}">
+      <div class="pc-header">
+        <span class="pc-icon" style="color:{{ cat.color }}">{{ cat.icon }}</span>
+        <span class="pc-title">{{ cat.title }}</span>
+        <span class="pc-pct" id="pct-{{ cat.id }}">0%</span>
+      </div>
+      <div class="pc-bar">
+        <div class="pc-bar-fill" id="bar-{{ cat.id }}" style="background:{{ cat.color }}; width:0%"></div>
+      </div>
+      <span class="pc-lessons">{{ cat.lessons|length }} lessons</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Subjects Grid -->
+<section class="subjects-section" id="subjects">
+  <div class="section-header">
+    <h2 class="section-title">Choose Your Subject</h2>
+    <p class="section-sub">Six carefully structured tracks from foundational math to cutting-edge AI</p>
+  </div>
+
+  <div class="subjects-grid">
+    {% for cat in curriculum %}
+    <a href="{{ url_for('category', cat_id=cat.id) }}" class="subject-card" style="--cat-color: {{ cat.color }}">
+      <div class="sc-glow"></div>
+      <div class="sc-icon">{{ cat.icon }}</div>
+      <div class="sc-content">
+        <h3 class="sc-title">{{ cat.title }}</h3>
+        <p class="sc-sub">{{ cat.subtitle }}</p>
+        <p class="sc-desc">{{ cat.description }}</p>
+      </div>
+      <div class="sc-footer">
+        <span class="sc-count">{{ cat.lessons|length }} lessons</span>
+        <span class="sc-quiz">+ Quiz</span>
+        <span class="sc-arrow">→</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Features Section -->
+<section class="features-section">
+  <div class="section-header">
+    <h2 class="section-title">Why DataEDU Works</h2>
+    <p class="section-sub">Learning through doing, not just reading</p>
+  </div>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="fc-icon">🎮</div>
+      <h3>Interactive Demos</h3>
+      <p>Drag, click, and adjust sliders to see algorithms respond in real time. Watch K-means converge. Fit a regression line yourself.</p>
+    </div>
+    <div class="feature-card">
+      <div class="fc-icon">🧪</div>
+      <h3>Instant Knowledge Checks</h3>
+      <p>Quiz yourself after each topic. Get immediate feedback with detailed explanations and personalized improvement suggestions.</p>
+    </div>
+    <div class="feature-card">
+      <div class="fc-icon">🐍</div>
+      <h3>Python Code Examples</h3>
+      <p>Every concept includes production-quality Python code using NumPy, Pandas, scikit-learn, and PyTorch/TensorFlow.</p>
+    </div>
+    <div class="feature-card">
+      <div class="fc-icon">📐</div>
+      <h3>Math Made Visual</h3>
+      <p>Derivatives, matrices, and probability aren't just formulas — see them animated, plotted, and explained intuitively.</p>
+    </div>
+    <div class="feature-card">
+      <div class="fc-icon">🗺️</div>
+      <h3>Structured Curriculum</h3>
+      <p>Six tracks designed in pedagogical order. Each concept builds on the last, from probability to transformers.</p>
+    </div>
+    <div class="feature-card">
+      <div class="fc-icon">📊</div>
+      <h3>Progress Tracking</h3>
+      <p>Your progress is saved locally. See which lessons you've completed and which topics need more attention.</p>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/demos.js') }}"></script>
+<script>
+  // Hero neural network animation
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof initHeroNetwork === 'function') {
+      initHeroNetwork('hero-network-canvas');
+    }
+  });
+</script>
+{% endblock %}

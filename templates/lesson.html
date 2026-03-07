@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }} — DataEDU{% endblock %}
+
+{% block content %}
+
+<div class="lesson-layout">
+
+  <!-- Sidebar -->
+  <aside class="lesson-sidebar">
+    <div class="sidebar-header">
+      <a href="{{ url_for('category', cat_id=category.id) }}" class="sidebar-back">
+        ← {{ category.title }}
+      </a>
+    </div>
+    <nav class="sidebar-lessons">
+      {% for l in category.lessons %}
+      <a href="{{ url_for('lesson', cat_id=category.id, lesson_id=l.id) }}"
+         class="sl-item {% if l.id == lesson.id %}active{% endif %}"
+         data-lesson="{{ category.id }}/{{ l.id }}"
+         style="--cat-color: {{ category.color }}">
+        <span class="sl-num">{{ loop.index }}</span>
+        <span class="sl-title">{{ l.title }}</span>
+        <span class="sl-check" id="sl-check-{{ l.id }}"></span>
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-quiz">
+      <a href="{{ url_for('quiz', cat_id=category.id) }}" class="quiz-btn" style="color:{{ category.color }}; border-color:{{ category.color }}">
+        Take Category Quiz →
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main lesson content -->
+  <article class="lesson-main">
+
+    <!-- Breadcrumb -->
+    <div class="breadcrumb">
+      <a href="/">Home</a>
+      <span>›</span>
+      <a href="{{ url_for('category', cat_id=category.id) }}">{{ category.title }}</a>
+      <span>›</span>
+      <span>{{ lesson.title }}</span>
+    </div>
+
+    <!-- Lesson header -->
+    <header class="lesson-header" style="--cat-color: {{ category.color }}">
+      <div class="lh-tags">
+        <span class="lh-tag diff-{{ lesson.difficulty|lower }}">{{ lesson.difficulty }}</span>
+        <span class="lh-tag">⏱ {{ lesson.duration }}</span>
+        <span class="lh-tag demo-tag">🎮 {{ lesson.demo_type }}</span>
+      </div>
+      <h1 class="lesson-title">{{ lesson.title }}</h1>
+      <p class="lesson-overview">{{ lesson.overview }}</p>
+
+      <!-- Key concepts chips -->
+      <div class="kc-wrap">
+        <span class="kc-label">Key Concepts:</span>
+        {% for kc in lesson.key_concepts %}
+        <span class="kc-chip" style="border-color:{{ category.color }}20; color:{{ category.color }}">{{ kc }}</span>
+        {% endfor %}
+      </div>
+    </header>
+
+    <!-- Lesson content blocks -->
+    <div class="lesson-content">
+      {% for block in lesson.content %}
+
+      {% if block.type == 'concept' %}
+      <div class="content-block concept-block">
+        <div class="cb-label">
+          <span class="cb-dot" style="background:{{ category.color }}"></span>
+          <strong>{{ block.title }}</strong>
+        </div>
+        <p>{{ block.text }}</p>
+      </div>
+
+      {% elif block.type == 'formula' %}
+      <div class="content-block formula-block">
+        <div class="cb-label">
+          <span class="formula-icon">∑</span>
+          <strong>{{ block.title }}</strong>
+        </div>
+        <div class="formula-display">
+          <code class="formula-code">{{ block.formula }}</code>
+        </div>
+        {% if block.example %}
+        <div class="formula-example">
+          <span class="ex-label">Example:</span> {{ block.example }}
+        </div>
+        {% endif %}
+      </div>
+
+      {% elif block.type == 'code' %}
+      <div class="content-block code-block">
+        <div class="cb-label">
+          <span class="code-lang-badge">{{ block.language }}</span>
+          <strong>{{ block.title }}</strong>
+        </div>
+        <div class="code-wrapper">
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          <pre class="code-pre"><code class="code-content">{{ block.code }}</code></pre>
+        </div>
+      </div>
+
+      {% elif block.type == 'tip' %}
+      <div class="content-block tip-block">
+        <div class="tip-icon">💡</div>
+        <p>{{ block.text }}</p>
+      </div>
+
+      {% elif block.type == 'analogy' %}
+      <div class="content-block analogy-block">
+        <div class="cb-label">
+          <span class="analogy-icon">🔮</span>
+          <strong>{{ block.title }}</strong>
+        </div>
+        <p>{{ block.text }}</p>
+      </div>
+
+      {% elif block.type == 'warning' %}
+      <div class="content-block warning-block">
+        <div class="cb-label">
+          <span class="warning-icon">⚠️</span>
+          <strong>{{ block.title }}</strong>
+        </div>
+        <p>{{ block.text }}</p>
+      </div>
+
+      {% elif block.type == 'real_world' %}
+      <div class="content-block real-world-block">
+        <div class="cb-label">
+          <span class="rw-icon">🌍</span>
+          <strong>{{ block.title }}</strong>
+        </div>
+        <p>{{ block.text }}</p>
+      </div>
+
+      {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- References / Further Reading -->
+    {% if lesson.references %}
+    <section class="references-section">
+      <div class="references-header">
+        <span class="references-icon">📚</span>
+        <h3 class="references-title">Further Reading</h3>
+      </div>
+      <div class="references-grid">
+        {% for ref in lesson.references %}
+        <a href="{{ ref.url }}" target="_blank" rel="noopener noreferrer" class="reference-card">
+          <div class="ref-top">
+            <span class="ref-type-badge">{{ ref.type }}</span>
+            <span class="ref-arrow">↗</span>
+          </div>
+          <div class="ref-title">{{ ref.title }}</div>
+          {% if ref.description %}
+          <div class="ref-desc">{{ ref.description }}</div>
+          {% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Interactive Demo -->
+    <section class="demo-section" style="--cat-color: {{ category.color }}">
+      <div class="demo-header">
+        <h2 class="demo-title">
+          <span class="demo-icon">🎮</span>
+          Interactive Demo
+        </h2>
+        <span class="demo-type-badge">{{ lesson.demo_type }}</span>
+      </div>
+      <div id="demo-container" class="demo-container" data-demo="{{ lesson.demo_type }}">
+        <div class="demo-loading">
+          <div class="demo-spinner"></div>
+          <p>Loading interactive demo...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mark as Complete / Navigation -->
+    <div class="lesson-footer">
+      <button class="complete-btn" id="complete-btn"
+              data-cat="{{ category.id }}" data-lesson="{{ lesson.id }}"
+              style="--cat-color: {{ category.color }}">
+        <span class="complete-btn-icon">○</span>
+        Mark as Complete
+      </button>
+
+      <div class="lesson-nav">
+        {% if prev_lesson %}
+        <a href="{{ url_for('lesson', cat_id=category.id, lesson_id=prev_lesson.id) }}" class="nav-lesson-btn">
+          ← {{ prev_lesson.title }}
+        </a>
+        {% endif %}
+        {% if next_lesson %}
+        <a href="{{ url_for('lesson', cat_id=category.id, lesson_id=next_lesson.id) }}" class="nav-lesson-btn nav-next" style="--cat-color: {{ category.color }}">
+          {{ next_lesson.title }} →
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+  </article>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/demos.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const catId = '{{ category.id }}';
+  const lessonId = '{{ lesson.id }}';
+  const demoType = '{{ lesson.demo_type }}';
+
+  // Initialize the demo
+  if (typeof initDemo === 'function') {
+    initDemo(demoType, 'demo-container');
+  }
+
+  // Mark as complete button
+  const completeBtn = document.getElementById('complete-btn');
+  const key = `lesson-done-${catId}/${lessonId}`;
+  if (localStorage.getItem(key)) {
+    setCompleted(completeBtn);
+  }
+  completeBtn.addEventListener('click', () => {
+    localStorage.setItem(key, '1');
+    setCompleted(completeBtn);
+  });
+
+  function setCompleted(btn) {
+    btn.classList.add('completed');
+    btn.querySelector('.complete-btn-icon').textContent = '✓';
+    btn.querySelector('.complete-btn-icon').nextSibling.textContent = ' Completed!';
+  }
+
+  // Update sidebar checkmarks
+  document.querySelectorAll('.sl-item').forEach(item => {
+    const lessonKey = `lesson-done-${item.dataset.lesson}`;
+    if (localStorage.getItem(lessonKey)) {
+      const check = item.querySelector('.sl-check');
+      if (check) check.textContent = '✓';
+      item.classList.add('lesson-done');
+    }
+  });
+});
+
+function copyCode(btn) {
+  const codeEl = btn.nextElementSibling.querySelector('code');
+  navigator.clipboard.writeText(codeEl.textContent).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  });
+}
+</script>
+{% endblock %}
